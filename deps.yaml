@@ -1,0 +1,18 @@
+# Skill dependency manifest for hermes-delegation-core
+# Auto-generated from SKILL.md frontmatter
+
+tags:
+  - delegation
+  - subagent
+  - chunking
+  - recovery
+  - orchestration
+
+related_skills:
+  - subagent-driven-development
+  - hermes-project-framework
+  - model-routing
+  - subagent-briefing
+  - delegation-verify
+
+dependencies: []

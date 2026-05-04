@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure required files exist
+        run: |
+          set -e
+          echo "Checking required files..."
+          test -f SKILL.md
+          test -f deps.yaml
+          echo "All required files present."
+
+      - name: Validate deps.yaml is valid YAML
+        run: |
+          python3 -c "import yaml; yaml.safe_load(open('deps.yaml'))"
+          echo "deps.yaml is valid YAML."
+
+      - name: Validate SKILL.md has frontmatter
+        run: |
+          python3 -c "
+import sys
+content = open('SKILL.md').read()
+if not content.startswith('---'):
+    sys.exit('SKILL.md missing frontmatter delimiter')
+frontmatter_end = content.index('---', 3)
+import yaml
+yaml.safe_load(content[3:frontmatter_end])
+print('SKILL.md frontmatter is valid YAML.')
+"
+
+      - name: Validate frontmatter has required fields
+        run: |
+          python3 -c "
+import yaml, sys
+content = open('SKILL.md').read()
+frontmatter_end = content.index('---', 3)
+fm = yaml.safe_load(content[3:frontmatter_end])
+required = ['name', 'description', 'version', 'metadata']
+for f in required:
+    assert f in fm, f'Missing required frontmatter field: {f}'
+assert 'hermes' in fm['metadata'], 'Missing metadata.hermes'
+hermes = fm['metadata']['hermes']
+assert 'tags' in hermes, 'Missing metadata.hermes.tags'
+assert 'related_skills' in hermes, 'Missing metadata.hermes.related_skills'
+print('All required frontmatter fields present.')
+print('tags:', hermes['tags'])
+print('related_skills:', hermes['related_skills'])
+"
+
+      - name: Validate tags/related_skills consistency with deps.yaml
+        run: |
+          python3 -c "
+import yaml
+deps = yaml.safe_load(open('deps.yaml'))
+content = open('SKILL.md').read()
+frontmatter_end = content.index('---', 3)
+fm = yaml.safe_load(content[3:frontmatter_end])
+hermes = fm['metadata']['hermes']
+assert deps['tags'] == hermes['tags'], 'tags mismatch between SKILL.md and deps.yaml'
+assert deps['related_skills'] == hermes['related_skills'], 'related_skills mismatch'
+print('deps.yaml and SKILL.md frontmatter are consistent.')
+"
